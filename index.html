@@ -104,7 +104,7 @@ let URLX=localStorage.getItem('thUrl')||'',KEY=localStorage.getItem('thKey')||''
 const API=()=>URLX+(URLX.includes('?')?'&':'?')+'key='+encodeURIComponent(KEY);
 const PEOPLE=["שגיא","אושר","קרן"],TIPS=[10,15,18,20,22];
 let cityF='הכל',catF='הכל',docF='הכל',tab='days',R=JSON.parse(localStorage.getItem('thR')||'null')||{thb:0.11,usd:3.7},timer=null,taskF='הכל',lg='מסמכים',W=JSON.parse(localStorage.getItem('thW')||'{}');
-function mig(){S.drv=S.drv||[];S.exp=S.exp||[];S.tr=S.tr||[];S.hotels=S.hotels||[];S.tasks.forEach(k=>{k.owner=k.owner||'משותף'});(S.docs||[]).forEach(d=>{if(d.link&&!d.links){d.links=d.link;delete d.link}if(!PEOPLE.includes(d.owner))d.owner='';if(!d.loc){const c=d.cat||'';d.loc=c.startsWith('ביטוח')?'ביטוח':c.startsWith('טיסות')?'טיסות':c.startsWith('מלונות')?'מלונות':'מסמכים'};if(!d.locs)d.locs=[d.loc||'מסמכים']})}
+function mig(){S.drv=S.drv||[];S.pay=S.pay||[];S.exp=S.exp||[];S.tr=S.tr||[];S.hotels=S.hotels||[];S.tasks.forEach(k=>{k.owner=k.owner||'משותף'});(S.docs||[]).forEach(d=>{if(d.link&&!d.links){d.links=d.link;delete d.link}if(!PEOPLE.includes(d.owner))d.owner='';if(!d.loc){const c=d.cat||'';d.loc=c.startsWith('ביטוח')?'ביטוח':c.startsWith('טיסות')?'טיסות':c.startsWith('מלונות')?'מלונות':'מסמכים'};if(!d.locs)d.locs=[d.loc||'מסמכים']})}
 mig();
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
@@ -151,6 +151,7 @@ const F={
  exp:[{k:'what',l:'על מה'},{k:'payer',l:'מי שילם',opts:PEOPLE},{k:'amt',l:'סכום',t:'number'},{k:'cur',l:'מטבע',opts:['฿','$','₪']},{k:'for',l:'מתחלקים בין',chk:1},{k:'addr',l:'כתובת (לא חובה)'}],
  tr:[{k:'type',l:'סוג',opts:['✈️ טיסה','⛴️ מעבורת','🚌 אוטובוס','🚕 אחר']},{k:'title',l:'מסלול (בנגקוק → צאנג מאי)'},{k:'date',l:'תאריך',t:'date'},{k:'time',l:'שעה',t:'time'},{k:'ref',l:'מספר הזמנה / טיסה'},{k:'note',l:'הערות ונקודת איסוף',area:1}],
  hotels:[{k:'name',l:'שם המלון'},{k:'city',l:'עיר',opts:CITIES},{k:'cin',l:'צ׳ק-אין',t:'date'},{k:'cout',l:'צ׳ק-אאוט',t:'date'},{k:'addr',l:'כתובת באנגלית'},{k:'thai',l:'כתובת בתאילנדית (מההזמנה, לא חובה)',area:1},{k:'phone',l:'טלפון'},{k:'ref',l:'מספר הזמנה'}],
+ pay:[{k:'from',l:'מי העביר',opts:PEOPLE},{k:'to',l:'למי',opts:PEOPLE},{k:'amt',l:'סכום בשקלים',t:'number'}],
  drv:[{k:'text',l:'הטקסט'},{k:'thai',l:'תרגום לתאילנדית (אפשר לתקן)',area:1},{k:'addr',l:'כתובת (לא חובה)'}],
  docs:[{k:'locs',l:'באילו קטגוריות להציג (אפשר יותר מאחת)',chk:['מסמכים','טיסות','מלונות','ביטוח']},{k:'owner',l:'של מי המסמך',opts:PEOPLE},{k:'cat',l:'קטגוריה',opts:DOCCATS},{k:'title',l:'כותרת'},{k:'det',l:'פרטים',area:1},{k:'links',l:'קישורים (אחד בכל שורה, אפשר כמה)',area:1},{k:'addr',l:'כתובת (לא חובה)'}]
 };
@@ -204,11 +205,14 @@ function moneyHTML(){
   const paid={},share={},net={};PEOPLE.forEach(p=>paid[p]=share[p]=0);let tot=0;
   S.exp.forEach(e=>{const a=ils(+e.amt||0,e.cur),w=e.for&&e.for.length?e.for:PEOPLE;tot+=a;if(paid[e.payer]!==undefined)paid[e.payer]+=a;w.forEach(p=>share[p]+=a/w.length)});
   PEOPLE.forEach(p=>net[p]=paid[p]-share[p]);
+  S.pay.forEach(x=>{if(net[x.from]!==undefined&&net[x.to]!==undefined){net[x.from]+=+x.amt||0;net[x.to]-=+x.amt||0}});
   const cr=PEOPLE.filter(p=>net[p]>.5).map(p=>[p,net[p]]),db=PEOPLE.filter(p=>net[p]<-.5).map(p=>[p,-net[p]]),tr=[];
-  while(cr.length&&db.length){cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const m=Math.min(cr[0][1],db[0][1]);tr.push(`${db[0][0]} משלם/ת ל${cr[0][0]} ₪${m.toFixed(0)}`);cr[0][1]-=m;db[0][1]-=m;if(cr[0][1]<.5)cr.shift();if(db[0][1]<.5)db.shift()}
-  return `<div class="card"><h3>סה"כ הוצאות: ₪${tot.toFixed(0)}</h3>${PEOPLE.map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0"><b>${p}</b><span>שילם ₪${paid[p].toFixed(0)} · חלק ₪${share[p].toFixed(0)}</span><span class="tag" style="color:${net[p]<0?'var(--lotus)':'var(--sea)'}">${net[p]>=0?'+':''}${net[p].toFixed(0)}</span></div>`).join('')}<p><b>${tr.length?'איך סוגרים חשבון:':'הכול מאוזן ✓'}</b>\n${tr.join('\n')}</p><p class="tag">שערי המרה נוכחיים, מתעדכנים כשיש אינטרנט</p></div>
-  <button class="btn add" onclick="edit('exp',F.exp,null,{payer:PEOPLE[0],cur:'฿',for:[...PEOPLE]})">+ הוסף הוצאה</button>`+
+  while(cr.length&&db.length){cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const m=Math.min(cr[0][1],db[0][1]);tr.push(`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${db[0][0]} משלם/ת ל${cr[0][0]} ₪${m.toFixed(0)}</span><button class="btn" onclick="markPaid(${PEOPLE.indexOf(db[0][0])},${PEOPLE.indexOf(cr[0][0])},${Math.round(m)})">✓ הועבר</button></div>`);cr[0][1]-=m;db[0][1]-=m;if(cr[0][1]<.5)cr.shift();if(db[0][1]<.5)db.shift()}
+  return `<div class="card"><h3>סה"כ הוצאות: ₪${tot.toFixed(0)}</h3>${PEOPLE.map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0"><b>${p}</b><span>שילם ₪${paid[p].toFixed(0)} · חלק ₪${share[p].toFixed(0)}</span><span class="tag" style="color:${net[p]<0?'var(--lotus)':'var(--sea)'}">${net[p]>=0?'+':''}${net[p].toFixed(0)}</span></div>`).join('')}<p><b>${tr.length?'איך סוגרים חשבון:':'הכול מאוזן ✓'}</b></p>${tr.join('')}<p class="tag">שערי המרה נוכחיים, מתעדכנים כשיש אינטרנט</p></div>
+  <button class="btn add" onclick="edit('exp',F.exp,null,{payer:PEOPLE[0],cur:'฿',for:[...PEOPLE]})">+ הוסף הוצאה</button><button class="btn add" style="background:var(--sea);color:#fff" onclick="edit('pay',F.pay,null,{from:PEOPLE[0],to:PEOPLE[1]})">+ סמן שהועבר כסף</button>`+payHTML()+
   (S.exp.slice().reverse().map(e=>`<div class="card"><span class="tag">${esc(e.payer)} שילם/ה · ${esc((e.for&&e.for.length?e.for:PEOPLE).join(', '))}</span><h3>${esc(e.what)}</h3><p>${esc(e.amt)} ${esc(e.cur)} ≈ ₪${ils(+e.amt||0,e.cur).toFixed(0)}</p>${mapBtn(e.addr)}<button class="btn alt" onclick="edit('exp',F.exp,'${e.id}')">עריכה</button></div>`).join('')||'<div class="empty">עוד אין הוצאות. הוסיפו את הראשונה!</div>')}
+function payHTML(){return S.pay.length?'<h3 style="margin:6px 0 8px">העברות שבוצעו</h3>'+S.pay.map(x=>`<div class="card"><p>✓ ${esc(x.from)} העביר/ה ל${esc(x.to)} ₪${esc(x.amt)}</p><button class="btn alt" onclick="edit('pay',F.pay,'${x.id}')">עריכה</button></div>`).join(''):''}
+window.markPaid=(a,b,m)=>{S.pay.push({id:uid(),from:PEOPLE[a],to:PEOPLE[b],amt:String(m)});persist()};
 function tasksHTML(){const l=S.tasks.filter(k=>taskF==='הכל'||k.owner===taskF),dn=l.filter(k=>k.done).length;
   return chips(['משותף',...PEOPLE],taskF,'setTask')+`<div class="row" style="margin:0 0 12px"><input id="nt" placeholder="משימה חדשה" style="flex:1;margin:0"><button class="btn" onclick="addTask()">הוסף</button></div><p class="tag">${dn}/${l.length} הושלמו</p>`+
   l.map(k=>`<div class="card task ${k.done?'done':''}"><input type="checkbox" ${k.done?'checked':''} onchange="tog('${k.id}')"><span>${esc(k.t)}${taskF==='הכל'?` <small class="tag">${esc(k.owner)}</small>`:''}</span><button class="btn del" onclick="delTask('${k.id}')">✕</button></div>`).join('')}
