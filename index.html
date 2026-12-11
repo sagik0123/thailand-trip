@@ -103,7 +103,7 @@ let S=JSON.parse(localStorage.getItem('thS')||'null')||DEFAULT;
 let URLX=localStorage.getItem('thUrl')||'',KEY=localStorage.getItem('thKey')||'';
 const API=()=>URLX+(URLX.includes('?')?'&':'?')+'key='+encodeURIComponent(KEY);
 const PEOPLE=["שגיא","אושר","קרן"],TIPS=[10,15,18,20,22];
-let cityF='הכל',catF='הכל',docF='הכל',tab='days',R=Object.assign({thb:0.11,usd:3.7,eur:4.3},JSON.parse(localStorage.getItem('thR')||'{}')),timer=null,taskF='הכל',lg='מסמכים',W=JSON.parse(localStorage.getItem('thW')||'{}');
+let cityF='הכל',catF='הכל',docF='הכל',tab='days',R=Object.assign({thb:0.11,usd:3.7,eur:4.3,vnd:0.00014},JSON.parse(localStorage.getItem('thR')||'{}')),timer=null,taskF='הכל',lg='מסמכים',W=JSON.parse(localStorage.getItem('thW')||'{}');
 function mig(){S.drv=S.drv||[];S.pay=S.pay||[];S.exp=S.exp||[];S.tr=S.tr||[];S.hotels=S.hotels||[];S.tasks.forEach(k=>{k.owner=k.owner||'משותף'});(S.docs||[]).forEach(d=>{if(d.link&&!d.links){d.links=d.link;delete d.link}if(!PEOPLE.includes(d.owner))d.owner='';if(!d.loc){const c=d.cat||'';d.loc=c.startsWith('ביטוח')?'ביטוח':c.startsWith('טיסות')?'טיסות':c.startsWith('מלונות')?'מלונות':'מסמכים'};if(!d.locs)d.locs=[d.loc||'מסמכים']})}
 mig();
 
@@ -190,7 +190,9 @@ function render(){
   <div class="card"><h3>💵 המרת מטבע לשקל</h3>
   <p>בהט ฿</p><div class="row"><input id="thb" type="number" placeholder="฿" oninput="conv('thb')" style="flex:1;margin:0"><span>⇄</span><input id="thbi" type="number" placeholder="₪" oninput="conv('thb',1)" style="flex:1;margin:0"></div>
   <p>דולר $</p><div class="row"><input id="usd" type="number" placeholder="$" oninput="conv('usd')" style="flex:1;margin:0"><span>⇄</span><input id="usdi" type="number" placeholder="₪" oninput="conv('usd',1)" style="flex:1;margin:0"></div>
-  <p>שער: ${R.thb.toFixed(3)} ₪ לבהט · ${R.usd.toFixed(3)} ₪ לדולר</p></div>
+  <p>יורו €</p><div class="row"><input id="eur" type="number" placeholder="€" oninput="conv('eur')" style="flex:1;margin:0"><span>⇄</span><input id="euri" type="number" placeholder="₪" oninput="conv('eur',1)" style="flex:1;margin:0"></div>
+  <p>דונג וייטנאמי ₫</p><div class="row"><input id="vnd" type="number" placeholder="₫" oninput="conv('vnd')" style="flex:1;margin:0"><span>⇄</span><input id="vndi" type="number" placeholder="₪" oninput="conv('vnd',1)" style="flex:1;margin:0"></div>
+  <p>שערים: ${R.thb.toFixed(3)} ₪ לבהט · ${R.usd.toFixed(3)} ₪ לדולר · ${R.eur.toFixed(3)} ₪ ליורו · ${(R.vnd*1000).toFixed(3)} ₪ ל-1,000 דונג</p></div>
   <div class="card"><h3>🧾 חישוב טיפ</h3><input id="bill" type="number" placeholder="סכום החשבון" oninput="tip()"><div id="tips" style="margin-top:10px"></div></div>
   <div class="card"><h3>🚨 מספרים חשובים</h3><p>משטרת תיירים: 1155\nחירום: 191\nשגרירות ישראל בבנגקוק: +66-2-204-9200</p></div>`;
 }
@@ -244,12 +246,12 @@ window.addTask=()=>{const v=document.getElementById('nt').value.trim();if(v){S.t
 window.tog=id=>{const k=S.tasks.find(x=>x.id===id);k.done=!k.done;persist()};
 window.delTask=id=>{S.tasks=S.tasks.filter(x=>x.id!==id);persist()};
 window.saveUrl=()=>{URLX=document.getElementById('url').value.trim();KEY=document.getElementById('key').value.trim();localStorage.setItem('thUrl',URLX);localStorage.setItem('thKey',KEY);toast(URLX?'מחובר':'נותק');render();pull()};
-window.conv=(k,r)=>{const a=document.getElementById(k),b=document.getElementById(k+'i');if(r)a.value=b.value?(b.value/R[k]).toFixed(2):'';else b.value=a.value?(a.value*R[k]).toFixed(2):''};
+window.conv=(k,r)=>{const a=document.getElementById(k),b=document.getElementById(k+'i');if(r)a.value=b.value?(b.value/R[k]).toFixed(k==='vnd'?0:2):'';else b.value=a.value?(a.value*R[k]).toFixed(2):''};
 window.tip=()=>{const v=parseFloat(document.getElementById('bill').value)||0;document.getElementById('tips').innerHTML=TIPS.map(p=>`<div class="row" style="justify-content:space-between;margin:0;padding:7px 0;border-bottom:1px solid var(--line)"><b>${p}%</b><span>טיפ ${(v*p/100).toFixed(2)}</span><span class="tag">סה"כ ${(v*(1+p/100)).toFixed(2)}</span></div>`).join('')};
 window.mv=(id,dir)=>{const ids=S.docs.filter(d=>(d.locs&&d.locs.length?d.locs:['מסמכים']).includes(lg)&&(docF==='הכל'||d.owner===docF)).map(d=>d.id);const k=ids.indexOf(id),o=ids[k+dir];if(o===undefined)return;const x=S.docs.findIndex(d=>d.id===id),y=S.docs.findIndex(d=>d.id===o);[S.docs[x],S.docs[y]]=[S.docs[y],S.docs[x]];persist()};
 window.S=S;
 
-async function loadRate(){for(const[k,c]of[['thb','THB'],['usd','USD'],['eur','EUR']]){try{const r=await fetch('https://open.er-api.com/v6/latest/'+c);const d=await r.json();if(d.rates&&d.rates.ILS)R[k]=d.rates.ILS}catch(e){}}localStorage.setItem('thR',JSON.stringify(R));render()}
+async function loadRate(){for(const[k,c]of[['thb','THB'],['usd','USD'],['eur','EUR'],['vnd','VND']]){try{const r=await fetch('https://open.er-api.com/v6/latest/'+c);const d=await r.json();if(d.rates&&d.rates.ILS)R[k]=d.rates.ILS}catch(e){}}localStorage.setItem('thR',JSON.stringify(R));render()}
 render();loadRate();loadWeather();pull(true);addEventListener('online',()=>{render();pull(true);loadWeather()});addEventListener('offline',render);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});setInterval(()=>pull(true),30000);
 </script>
 </body>
