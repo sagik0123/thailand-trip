@@ -103,7 +103,7 @@ let S=JSON.parse(localStorage.getItem('thS')||'null')||DEFAULT;
 let URLX=localStorage.getItem('thUrl')||'',KEY=localStorage.getItem('thKey')||'';
 const API=()=>URLX+(URLX.includes('?')?'&':'?')+'key='+encodeURIComponent(KEY);
 const PEOPLE=["שגיא","אושר","קרן"],TIPS=[10,15,18,20,22];
-let cityF='הכל',catF='הכל',docF='הכל',tab='days',R=JSON.parse(localStorage.getItem('thR')||'null')||{thb:0.11,usd:3.7},timer=null,taskF='הכל',lg='מסמכים',W=JSON.parse(localStorage.getItem('thW')||'{}');
+let cityF='הכל',catF='הכל',docF='הכל',tab='days',R=Object.assign({thb:0.11,usd:3.7,eur:4.3},JSON.parse(localStorage.getItem('thR')||'{}')),timer=null,taskF='הכל',lg='מסמכים',W=JSON.parse(localStorage.getItem('thW')||'{}');
 function mig(){S.drv=S.drv||[];S.pay=S.pay||[];S.exp=S.exp||[];S.tr=S.tr||[];S.hotels=S.hotels||[];S.tasks.forEach(k=>{k.owner=k.owner||'משותף'});(S.docs||[]).forEach(d=>{if(d.link&&!d.links){d.links=d.link;delete d.link}if(!PEOPLE.includes(d.owner))d.owner='';if(!d.loc){const c=d.cat||'';d.loc=c.startsWith('ביטוח')?'ביטוח':c.startsWith('טיסות')?'טיסות':c.startsWith('מלונות')?'מלונות':'מסמכים'};if(!d.locs)d.locs=[d.loc||'מסמכים']})}
 mig();
 
@@ -148,7 +148,7 @@ function edit(list,fields,id,def){
 const F={
  days:[{k:'city',l:'עיר',opts:CITIES},{k:'title',l:'כותרת'},{k:'desc',l:'תוכנית',area:1},{k:'addr',l:'כתובת (לא חובה, לפתיחה ב-Google Maps)'}],
  places:[{k:'name',l:'שם המקום'},{k:'city',l:'עיר',opts:CITIES},{k:'cat',l:'קטגוריה',opts:CATS},{k:'addr',l:'כתובת לניווט'},{k:'note',l:'הערה',area:1}],
- exp:[{k:'what',l:'על מה'},{k:'payer',l:'מי שילם',opts:PEOPLE},{k:'amt',l:'סכום',t:'number'},{k:'cur',l:'מטבע',opts:['฿','$','₪']},{k:'for',l:'מתחלקים בין',chk:1},{k:'addr',l:'כתובת (לא חובה)'}],
+ exp:[{k:'what',l:'על מה'},{k:'payer',l:'מי שילם',opts:PEOPLE},{k:'amt',l:'סכום',t:'number'},{k:'cur',l:'מטבע',opts:['฿','$','€','₪']},{k:'for',l:'מתחלקים בין',chk:1},{k:'addr',l:'כתובת (לא חובה)'}],
  tr:[{k:'type',l:'סוג',opts:['✈️ טיסה','⛴️ מעבורת','🚌 אוטובוס','🚕 אחר']},{k:'title',l:'מסלול (בנגקוק → צאנג מאי)'},{k:'date',l:'תאריך',t:'date'},{k:'time',l:'שעה',t:'time'},{k:'ref',l:'מספר הזמנה / טיסה'},{k:'note',l:'הערות ונקודת איסוף',area:1}],
  hotels:[{k:'name',l:'שם המלון'},{k:'city',l:'עיר',opts:CITIES},{k:'cin',l:'צ׳ק-אין',t:'date'},{k:'cout',l:'צ׳ק-אאוט',t:'date'},{k:'addr',l:'כתובת באנגלית'},{k:'thai',l:'כתובת בתאילנדית (מההזמנה, לא חובה)',area:1},{k:'phone',l:'טלפון'},{k:'ref',l:'מספר הזמנה'}],
  pay:[{k:'from',l:'מי העביר',opts:PEOPLE},{k:'to',l:'למי',opts:PEOPLE},{k:'amt',l:'סכום בשקלים',t:'number'}],
@@ -200,17 +200,21 @@ const WC={'בנגקוק':[13.75,100.5],"צ'אנג מאי":[18.79,98.98],'קופ�
 const wi=c=>c==0?'☀️':c<3?'🌤️':c==3?'☁️':c<50?'🌫️':c<70?'🌧️':c<80?'❄️':c<90?'🌦️':'⛈️';
 function weatherHTML(){return '<h3 style="margin:4px 0 8px">🌤️ מזג אוויר</h3><div class="chips">'+CITIES.map(c=>{const w=W[c];if(!w)return `<div class="card" style="min-width:150px;flex:none"><b>${esc(c)}</b><p>אין נתונים</p></div>`;const d=w.d,dn=k=>new Date(d.time[k]).toLocaleDateString('he-IL',{weekday:'short'});return `<div class="card" style="min-width:170px;flex:none;margin:0"><b>${esc(c)}</b><div class="big">${wi(d.weather_code[0])} ${Math.round(d.temperature_2m_max[0])}°</div><p>גשם ${d.precipitation_probability_max[0]}%</p>${[1,2,3].map(k=>`<div class="tag">${dn(k)} ${wi(d.weather_code[k])} ${Math.round(d.temperature_2m_max[k])}° · ${d.precipitation_probability_max[k]}%</div>`).join('')}</div>`}).join('')+'</div>'}
 async function loadWeather(){for(const c of CITIES){try{const[a,b]=WC[c];const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${b}&daily=weather_code,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=4`);const j=await r.json();if(j.daily)W[c]={t:Date.now(),d:j.daily}}catch(e){}}localStorage.setItem('thW',JSON.stringify(W));render()}
-const ils=(a,c)=>c==='฿'?a*R.thb:c==='$'?a*R.usd:a;
+const ils=(a,c)=>c==='฿'?a*R.thb:c==='$'?a*R.usd:c==='€'?a*R.eur:a;
 function moneyHTML(){
-  const paid={},share={},net={};PEOPLE.forEach(p=>paid[p]=share[p]=0);let tot=0;
-  S.exp.forEach(e=>{const a=ils(+e.amt||0,e.cur),w=e.for&&e.for.length?e.for:PEOPLE;tot+=a;if(paid[e.payer]!==undefined)paid[e.payer]+=a;w.forEach(p=>share[p]+=a/w.length)});
+  const paid={},share={},net={};PEOPLE.forEach(p=>paid[p]=share[p]=0);let tot=0;const adj=[];
+  S.exp.forEach(e=>{const a=ils(+e.amt||0,e.cur),w=e.for&&e.for.length?e.for:PEOPLE;tot+=a;if(paid[e.payer]!==undefined)paid[e.payer]+=a;w.forEach(p=>{share[p]+=a/w.length;if(e.paid&&e.paid[p]&&p!==e.payer)adj.push([p,e.payer,a/w.length])})});
   PEOPLE.forEach(p=>net[p]=paid[p]-share[p]);
+  adj.forEach(([f,t,m])=>{if(net[f]!==undefined&&net[t]!==undefined){net[f]+=m;net[t]-=m}});
   S.pay.forEach(x=>{if(net[x.from]!==undefined&&net[x.to]!==undefined){net[x.from]+=+x.amt||0;net[x.to]-=+x.amt||0}});
   const cr=PEOPLE.filter(p=>net[p]>.5).map(p=>[p,net[p]]),db=PEOPLE.filter(p=>net[p]<-.5).map(p=>[p,-net[p]]),tr=[];
   while(cr.length&&db.length){cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const m=Math.min(cr[0][1],db[0][1]);tr.push(`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${db[0][0]} משלם/ת ל${cr[0][0]} ₪${m.toFixed(0)}</span><button class="btn" onclick="markPaid(${PEOPLE.indexOf(db[0][0])},${PEOPLE.indexOf(cr[0][0])},${Math.round(m)})">✓ הועבר</button></div>`);cr[0][1]-=m;db[0][1]-=m;if(cr[0][1]<.5)cr.shift();if(db[0][1]<.5)db.shift()}
   return `<div class="card"><h3>סה"כ הוצאות: ₪${tot.toFixed(0)}</h3>${PEOPLE.map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0"><b>${p}</b><span>שילם ₪${paid[p].toFixed(0)} · חלק ₪${share[p].toFixed(0)}</span><span class="tag" style="color:${net[p]<0?'var(--lotus)':'var(--sea)'}">${net[p]>=0?'+':''}${net[p].toFixed(0)}</span></div>`).join('')}<p><b>${tr.length?'איך סוגרים חשבון:':'הכול מאוזן ✓'}</b></p>${tr.join('')}<p class="tag">שערי המרה נוכחיים, מתעדכנים כשיש אינטרנט</p></div>
   <button class="btn add" onclick="edit('exp',F.exp,null,{payer:PEOPLE[0],cur:'฿',for:[...PEOPLE]})">+ הוסף הוצאה</button><button class="btn add" style="background:var(--sea);color:#fff" onclick="edit('pay',F.pay,null,{from:PEOPLE[0],to:PEOPLE[1]})">+ סמן שהועבר כסף</button>`+payHTML()+
-  (S.exp.slice().reverse().map(e=>`<div class="card"><span class="tag">${esc(e.payer)} שילם/ה · ${esc((e.for&&e.for.length?e.for:PEOPLE).join(', '))}</span><h3>${esc(e.what)}</h3><p>${esc(e.amt)} ${esc(e.cur)} ≈ ₪${ils(+e.amt||0,e.cur).toFixed(0)}</p>${mapBtn(e.addr)}<button class="btn alt" onclick="edit('exp',F.exp,'${e.id}')">עריכה</button></div>`).join('')||'<div class="empty">עוד אין הוצאות. הוסיפו את הראשונה!</div>')}
+  (S.exp.slice().reverse().map(expCard).join('')||'<div class="empty">עוד אין הוצאות. הוסיפו את הראשונה!</div>')}
+function expCard(e){const w=e.for&&e.for.length?e.for:PEOPLE,a=ils(+e.amt||0,e.cur),sh=a/w.length,o=(+e.amt||0)/w.length,pd=e.paid||{};
+ return `<div class="card"><span class="tag">${esc(e.payer)} שילם/ה</span><h3>${esc(e.what)}</h3><p>${esc(e.amt)} ${esc(e.cur)} ≈ ₪${a.toFixed(0)}</p><p>חלק של כל אחד: ${w.map(p=>`${esc(p)} ₪${sh.toFixed(0)}`).join(' · ')}<br><span class="tag">(${o.toFixed(2)} ${esc(e.cur)} לאדם)</span></p>${mapBtn(e.addr)}<div class="row">${w.filter(p=>p!==e.payer).map(p=>`<button class="btn ${pd[p]?'':'alt'}" onclick="tp('${e.id}',${PEOPLE.indexOf(p)})">${pd[p]?'✓ ':''}${esc(p)} העביר/ה</button>`).join('')}<button class="btn alt" onclick="edit('exp',F.exp,'${e.id}')">עריכה</button></div></div>`}
+window.tp=(id,i)=>{const e=S.exp.find(x=>x.id===id);e.paid=e.paid||{};e.paid[PEOPLE[i]]=!e.paid[PEOPLE[i]];persist()};
 function payHTML(){return S.pay.length?'<h3 style="margin:6px 0 8px">העברות שבוצעו</h3>'+S.pay.map(x=>`<div class="card"><p>✓ ${esc(x.from)} העביר/ה ל${esc(x.to)} ₪${esc(x.amt)}</p><button class="btn alt" onclick="edit('pay',F.pay,'${x.id}')">עריכה</button></div>`).join(''):''}
 window.markPaid=(a,b,m)=>{S.pay.push({id:uid(),from:PEOPLE[a],to:PEOPLE[b],amt:String(m)});persist()};
 function tasksHTML(){const l=S.tasks.filter(k=>taskF==='הכל'||k.owner===taskF),dn=l.filter(k=>k.done).length;
@@ -245,7 +249,7 @@ window.tip=()=>{const v=parseFloat(document.getElementById('bill').value)||0;doc
 window.mv=(id,dir)=>{const ids=S.docs.filter(d=>(d.locs&&d.locs.length?d.locs:['מסמכים']).includes(lg)&&(docF==='הכל'||d.owner===docF)).map(d=>d.id);const k=ids.indexOf(id),o=ids[k+dir];if(o===undefined)return;const x=S.docs.findIndex(d=>d.id===id),y=S.docs.findIndex(d=>d.id===o);[S.docs[x],S.docs[y]]=[S.docs[y],S.docs[x]];persist()};
 window.S=S;
 
-async function loadRate(){for(const[k,c]of[['thb','THB'],['usd','USD']]){try{const r=await fetch('https://open.er-api.com/v6/latest/'+c);const d=await r.json();if(d.rates&&d.rates.ILS)R[k]=d.rates.ILS}catch(e){}}localStorage.setItem('thR',JSON.stringify(R));render()}
+async function loadRate(){for(const[k,c]of[['thb','THB'],['usd','USD'],['eur','EUR']]){try{const r=await fetch('https://open.er-api.com/v6/latest/'+c);const d=await r.json();if(d.rates&&d.rates.ILS)R[k]=d.rates.ILS}catch(e){}}localStorage.setItem('thR',JSON.stringify(R));render()}
 render();loadRate();loadWeather();pull(true);addEventListener('online',()=>{render();pull(true);loadWeather()});addEventListener('offline',render);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});setInterval(()=>pull(true),30000);
 </script>
 </body>
